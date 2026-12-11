@@ -1,0 +1,11 @@
+[Unit]
+Description=Freeside TV Input
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /home/eventerini/Documents/deploy/activate-tv.sh
+RemainAfterExit=yes
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=30

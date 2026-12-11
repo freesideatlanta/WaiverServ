@@ -4,6 +4,21 @@
   modulesPath,
   ...
 }:
+let
+  wifiConfig = "/etc/wpa_supplicant/imperative.conf";
+  # Match wpa_passphrase without putting the password in process arguments.
+  derivePsk = pkgs.writeText "derive-wifi-psk.py" ''
+    import hashlib
+    import sys
+
+    password = sys.stdin.buffer.read()
+    if not 8 <= len(password) <= 63:
+        sys.exit(1)
+
+    ssid = bytes.fromhex(sys.argv[1])
+    print(hashlib.pbkdf2_hmac("sha1", password, ssid, 4096, 32).hex())
+  '';
+in
 {
   imports = [ "${modulesPath}/installer/sd-card/sd-image-aarch64.nix" ];
 
@@ -68,7 +83,13 @@
 
   hardware.enableRedistributableFirmware = lib.mkForce false;
   hardware.firmware = [ pkgs.raspberrypiWirelessFirmware ];
-  networking.wireless.enable = true;
+  networking.wireless = {
+    enable = true;
+    # The imperative mode resets the credential file to 0664 on service start.
+    extraConfig = "update_config=0";
+    extraConfigFiles = [ wifiConfig ];
+  };
+  systemd.services.wpa_supplicant.wants = [ "waiverserv-provision.service" ];
 
   systemd.services.waiverserv-provision = {
     description = "Provision settings from the SD card boot partition";
@@ -81,17 +102,38 @@
     ];
     serviceConfig.Type = "oneshot";
     serviceConfig.RemainAfterExit = true;
+    path = [ pkgs.gnused ];
     script = ''
+      set -o pipefail
+
+      wifi_config=${wifiConfig}
+      install -d -m 0755 -o root -g root /etc/wpa_supplicant
+      touch "$wifi_config"
+      chown root:wpa_supplicant "$wifi_config"
+      chmod 0640 "$wifi_config"
+
+      write_wifi() {
+        tmp=$(mktemp "$wifi_config.XXXXXXXX")
+        trap 'rm -f -- "$tmp"' EXIT
+        printf 'network={\n\tssid=%s\n\t%s\n}\n' "$@" > "$tmp"
+        chown root:wpa_supplicant "$tmp"
+        chmod 0640 "$tmp"
+        mv -fT -- "$tmp" "$wifi_config"
+      }
+
       if [ -f /boot/firmware/wifi.txt ]; then
-        ssid=$(${pkgs.gnused}/bin/sed -n 1p /boot/firmware/wifi.txt | ${pkgs.coreutils}/bin/tr -d '\r')
-        psk=$(${pkgs.gnused}/bin/sed -n 2p /boot/firmware/wifi.txt | ${pkgs.coreutils}/bin/tr -d '\r')
-        mkdir -p /etc/wpa_supplicant
-        if [ -n "$psk" ]; then
-          ${pkgs.wpa_supplicant}/bin/wpa_passphrase "$ssid" "$psk" > /etc/wpa_supplicant/imperative.conf
+        ssid=$(sed -n 1p /boot/firmware/wifi.txt | tr -d '\r')
+        psk=$(sed -n 2p /boot/firmware/wifi.txt | tr -d '\r')
+        ssid_hex=$(printf '%s' "$ssid" | od -An -v -tx1 | tr -d ' \n')
+        if [ -z "$ssid_hex" ] || [ "''${#ssid_hex}" -gt 64 ]; then
+          echo 'wifi.txt: SSID must be 1–32 bytes' >&2
+        elif [ -z "$psk" ]; then
+          write_wifi "$ssid_hex" 'key_mgmt=NONE'
+        elif hash=$(printf '%s' "$psk" | ${pkgs.python313}/bin/python3 ${derivePsk} "$ssid_hex"); then
+          write_wifi "$ssid_hex" "psk=$hash"
         else
-          printf 'network={\n\tssid="%s"\n\tkey_mgmt=NONE\n}\n' "$ssid" > /etc/wpa_supplicant/imperative.conf
+          echo 'wifi.txt: invalid Wi-Fi passphrase' >&2
         fi
-        chmod 600 /etc/wpa_supplicant/imperative.conf
       fi
 
       if [ -f /boot/firmware/authorized_keys ]; then

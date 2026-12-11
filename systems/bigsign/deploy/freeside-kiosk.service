@@ -1,0 +1,9 @@
+[Unit]
+Description=Freeside Chromium Kiosk
+Wants=freeside-tv.service
+
+[Service]
+ExecStart=/bin/bash /home/eventerini/Documents/deploy/start-kiosk.sh
+Restart=always
+RestartSec=2
+TimeoutStopSec=10

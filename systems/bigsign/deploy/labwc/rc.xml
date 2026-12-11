@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <core>
+    <allowTearing>no</allowTearing>
+  </core>
+  <windowRules>
+    <windowRule identifier="chromium*">
+      <action name="HideCursor" />
+    </windowRule>
+  </windowRules>
+</labwc_config>

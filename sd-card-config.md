@@ -1,10 +1,8 @@
 # Configuring a kiosk from its SD card
 
-Wi-Fi and Google Drive credentials are read at every boot from the SD card's
-first partition (labelled `FIRMWARE`), so they can be changed without
-rebuilding the image. Shut the kiosk down, pull the card, put it in a laptop —
-the partition mounts automatically on Windows, macOS and Linux — edit the
-files, put the card back.
+WaiverServ and BigSign read settings at boot from the SD card partition
+labelled `FIRMWARE`. To change them without rebuilding the image, shut down the
+kiosk, edit the files on the card from a laptop, then reinsert the card and boot.
 
 The `waiverserv-provision` service copies them into place on boot. Files that
 aren't present are left alone, so an existing configuration survives.
@@ -39,14 +37,22 @@ is the only way in.
 ssh admin@waiverserv    # or admin@<its IP>
 ```
 
-## Google Drive
+## WaiverServ: Google Drive
 
 Put `rclone.conf` and `sa-key.json` on the partition — see [gdrive-sync.md](gdrive-sync.md).
 
+## BigSign: Discord
+
+Create `bigsign.env` on the partition with one line:
+
+```sh
+DISCORD_BOT_TOKEN=your_discord_bot_token
+```
+
+Check the fetch job with `journalctl -u bigsign-fetch`.
+
 ## Security note
 
-This partition is FAT — no permissions, readable by anyone who has the card.
-The Wi-Fi password and the service account key are in the clear on it. Delete
-`sa-key.json` and `wifi.txt` from the card once the kiosk has booted if that
-matters; the copies on disk are what the system actually uses. Note that
-removing them means a reflashed card needs configuring from scratch again.
+Anyone with the card can read credentials on the FAT partition. Once the kiosk
+has booted, you can remove the credential files from `FIRMWARE` without removing
+the installed copies.
