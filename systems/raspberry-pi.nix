@@ -18,6 +18,45 @@ let
     ssid = bytes.fromhex(sys.argv[1])
     print(hashlib.pbkdf2_hmac("sha1", password, ssid, 4096, 32).hex())
   '';
+
+  internetWatchdog = pkgs.writeText "internet-watchdog.py" ''
+    import os
+    import subprocess
+    import time
+    from pathlib import Path
+
+    urls = (
+        "https://connectivitycheck.gstatic.com/generate_204",
+        "https://cp.cloudflare.com/generate_204",
+    )
+
+    def reachable(url):
+        result = subprocess.run(
+            ["${pkgs.curl}/bin/curl", "--disable", "--silent", "--max-time", "5",
+             "--output", "/dev/null", "--write-out", "%{response_code}", url],
+            capture_output=True,
+        )
+        return result.returncode == 0 and result.stdout == b"204"
+
+    # Keep the marker across boots so one outage can't cause a reboot loop.
+    rebooted = Path(os.environ["STATE_DIRECTORY"]) / "rebooted"
+    offline_since = None
+    while True:
+        online = any(reachable(url) for url in urls)
+        now = time.monotonic()
+        if online:
+            offline_since = None
+            rebooted.unlink(missing_ok=True)
+        elif offline_since is None:
+            offline_since = now
+        elif now - offline_since >= 30 * 60 and not rebooted.exists():
+            rebooted.touch()
+            print("Internet unavailable for 30 minutes; rebooting", flush=True)
+            if subprocess.run(["${pkgs.systemd}/bin/systemctl", "reboot"]).returncode:
+                rebooted.unlink()
+
+        time.sleep(60)
+  '';
 in
 {
   imports = [ "${modulesPath}/installer/sd-card/sd-image-aarch64.nix" ];
@@ -66,6 +105,18 @@ in
   };
   systemd.network.networks."99-wireless-client-dhcp".networkConfig.MulticastDNS = true;
   networking.firewall.allowedUDPPorts = [ 5353 ];
+
+  systemd.services.internet-watchdog = {
+    description = "Reboot after a sustained internet outage";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network.target" ];
+    serviceConfig = {
+      ExecStart = "${pkgs.python3}/bin/python3 ${internetWatchdog}";
+      Restart = "on-failure";
+      RestartSec = "1min";
+      StateDirectory = "internet-watchdog";
+    };
+  };
 
   nix.settings.trusted-users = [ "admin" ];
   nix.settings.experimental-features = [
