@@ -8,9 +8,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 CONTENT_ROOT = Path(__file__).resolve().parent
+DATA_ROOT = Path(os.environ.get("BIGSIGN_DATA_DIR", CONTENT_ROOT))
 ROUTES = {
-    "/": ("freeside-sign.html", "text/html; charset=utf-8"),
-    "/eventsdata.json": ("eventsdata.json", "application/json"),
+    "/": (CONTENT_ROOT / "freeside-sign.html", "text/html; charset=utf-8"),
+    "/eventsdata.json": (DATA_ROOT / "eventsdata.json", "application/json"),
 }
 
 
@@ -26,9 +27,9 @@ class SignRequestHandler(BaseHTTPRequestHandler):
         if route is None:
             self.send_error(HTTPStatus.NOT_FOUND)
             return
-        filename, content_type = route
+        path, content_type = route
         try:
-            with (CONTENT_ROOT / filename).open("rb") as stream:
+            with path.open("rb") as stream:
                 content = stream.read()
                 modified = os.fstat(stream.fileno()).st_mtime
         except FileNotFoundError:

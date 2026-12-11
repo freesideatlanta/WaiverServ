@@ -390,11 +390,21 @@ document.addEventListener('visibilitychange', () => updateTheme());
   }
 
   html.portrait body {
+    --sign-scale: clamp(1, 100vmin / 720px, 3);
     position: absolute;
     width: 100vh;
     height: 100vw;
     transform-origin: top left;
     transform: translateX(100vw) rotate(90deg);
+  }
+
+  @supports (scale: calc(1px / 1px)) {
+    html.portrait body {
+      /* Fit the rotated layout before enlarging it for the TV. */
+      width: calc(100vh / var(--sign-scale));
+      height: calc(100vw / var(--sign-scale));
+      transform: translateX(100vw) rotate(90deg) scale(var(--sign-scale));
+    }
   }
 </style>
 </head>
@@ -440,6 +450,7 @@ const DISPLAY_TIME_ZONE = 'America/New_York';
 const JSON_PATH = 'eventsdata.json';   // same folder as this HTML
 const REFRESH_MS  = 60 * 60 * 1000;   // 1 hour
 const MAX_DATA_AGE_MS = 2 * REFRESH_MS;
+const RETRY_MS = 60 * 1000;
 const SCROLL_PPS  = 150;              // slower transition between reading positions
 const SCROLL_PPS_UP = 1000;             // pixels per second (scroll up)
 const READING_PAUSE_MS = 10000;       // hold each group of rows for reading
@@ -695,17 +706,17 @@ async function init() {
     cancelAnimationFrame(scrollRAF);
     lastTs = null;
     scrollRAF = requestAnimationFrame(scrollStep);
+    setTimeout(init, REFRESH_MS);
   } catch (err) {
     console.error('Failed to update sign:', err);
     if (!document.getElementById('scrollTrack').children.length) {
       showEmptyState('Events are temporarily unavailable.');
     }
     showError(err);
+    setTimeout(init, RETRY_MS);
   }
 }
 
-// Hourly refresh
-setInterval(init, REFRESH_MS);
 setInterval(checkFreshness, 60 * 1000);
 
 window.addEventListener('resize', getHeights);

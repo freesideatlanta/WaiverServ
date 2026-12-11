@@ -69,11 +69,9 @@ in
     printf '\n[all]\ndtoverlay=vc4-kms-v3d\n' >> firmware/config.txt
   '';
 
-  # extlinux boots the kernel's own dtbs (FDTDIR), so config.txt
-  # overlay params like cma-512 never reach the kernel -- CMA has to
-  # come from the command line. 64 MiB (the default) is not enough
-  # for double-buffered scanout at anything above 1080p.
-  boot.kernelParams = [ "cma=128M" ];
+  # extlinux loads its own DTB, bypassing firmware overlay parameters.
+  # Reserve enough CMA for >1080p scanout without lifting the Pi 5's 1 GiB DMA limit.
+  boot.kernelParams = [ "cma=128M@0-1G" ];
 
   hardware.graphics.enable = true;
 
