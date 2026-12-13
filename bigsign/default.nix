@@ -41,7 +41,7 @@ let
   '';
 in
 {
-  imports = [ ../raspberry-pi.nix ];
+  imports = [ ../systems/raspberry-pi.nix ];
 
   networking.hostName = "bigsign";
 

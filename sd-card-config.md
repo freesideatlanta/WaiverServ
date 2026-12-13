@@ -1,13 +1,27 @@
-# Configuring a kiosk from its SD card
+# Kiosk SD card setup
 
-WaiverServ and BigSign read settings at boot from the SD card partition
-labelled `FIRMWARE`. To change them without rebuilding the image, shut down the
-kiosk, edit the files on the card from a laptop, then reinsert the card and boot.
+## Flash the image
+
+Build the [WaiverServ](waiverserv/README.md#sd-card-image) or
+[BigSign](bigsign/README.md#nixos) image. On x86_64, use an aarch64 builder or
+emulation (`boot.binfmt.emulatedSystems = [ "aarch64-linux" ];` on NixOS).
+
+Use `lsblk` to identify the SD card device, then replace `/dev/sdX` below:
+
+```sh
+zstdcat result/sd-image/*.img.zst | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync
+```
+
+## Configure the kiosk
+
+Before booting the kiosk, add the settings below to the SD card partition
+labelled `FIRMWARE`. To change them later, shut down the kiosk and edit the
+files on the card.
 
 The `waiverserv-provision` service copies them into place on boot. Files that
 aren't present are left alone, so an existing configuration survives.
 
-## Wi-Fi
+### Wi-Fi
 
 Create `wifi.txt` on the partition: network name on the first line, password on
 the second.
@@ -25,7 +39,7 @@ systemctl status waiverserv-provision
 sudo wpa_cli status
 ```
 
-## SSH access
+### SSH access
 
 The kiosk has no password login. To administer it, drop your SSH public key on
 the partition as `authorized_keys` (one key per line, the usual
@@ -34,22 +48,8 @@ which has passwordless `sudo`. Password authentication is disabled, so the key
 is the only way in.
 
 ```sh
-ssh admin@waiverserv    # or admin@<its IP>
+ssh admin@waiverserv    # or admin@bigsign
 ```
-
-## WaiverServ: Google Drive
-
-Put `rclone.conf` and `sa-key.json` on the partition — see [gdrive-sync.md](gdrive-sync.md).
-
-## BigSign: Discord
-
-Create `bigsign.env` on the partition with one line:
-
-```sh
-DISCORD_BOT_TOKEN=your_discord_bot_token
-```
-
-Check the fetch job with `journalctl -u bigsign-fetch`.
 
 ## Security note
 

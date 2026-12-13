@@ -40,7 +40,7 @@ first server. Deployment leaves the target's `.env` in place.
 
 ## Run deployment
 
-From the repository:
+From `bigsign/`:
 
 ```sh
 python3 deploy/deploy.py

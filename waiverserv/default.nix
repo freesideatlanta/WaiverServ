@@ -1,11 +1,10 @@
 {
-  self,
   pkgs,
   lib,
   ...
 }:
 let
-  app = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  app = (import ./build.nix pkgs).package;
 
   # A 4K framebuffer doesn't fit in CMA, so pick the largest mode
   # under a pixel budget, and rotate landscape panels into portrait.
@@ -48,8 +47,8 @@ let
 in
 {
   imports = [
-    ../raspberry-pi.nix
-    self.nixosModules.default
+    ../systems/raspberry-pi.nix
+    ./module.nix
   ];
 
   networking.hostName = "waiverserv";
