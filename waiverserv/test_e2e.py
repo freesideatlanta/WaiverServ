@@ -14,10 +14,10 @@ os.environ["DBUS_SYSTEM_BUS_ADDRESS"] = os.environ["DBUS_SESSION_BUS_ADDRESS"]
 
 import cairo
 import gi
+import pytest
 
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, GLib, Gtk
-import pytest
 
 import main
 

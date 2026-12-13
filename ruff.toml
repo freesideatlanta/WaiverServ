@@ -1,0 +1,12 @@
+target-version = "py313"
+src = ["bigsign", "waiverserv"]
+extend-exclude = ["myenv"]
+force-exclude = true
+
+[lint]
+select = ["E4", "E7", "E9", "F", "I", "UP"]
+
+[lint.per-file-ignores]
+# gi.require_version() must run before gi.repository imports.
+"waiverserv/main.py" = ["E402"]
+"waiverserv/test_e2e.py" = ["E402"]

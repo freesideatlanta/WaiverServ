@@ -17,6 +17,10 @@
         "aarch64-linux"
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (s: f nixpkgs.legacyPackages.${s});
+      ruffArgs = [
+        "--config"
+        "${./ruff.toml}"
+      ];
       treefmtEval =
         pkgs:
         treefmt-nix.lib.evalModule pkgs {
@@ -24,6 +28,8 @@
           programs.nixfmt.enable = true;
           programs.ruff-format.enable = true;
           programs.ruff-check.enable = true;
+          settings.formatter.ruff-format.options = ruffArgs;
+          settings.formatter.ruff-check.options = ruffArgs;
         };
       waiverserv = import ./waiverserv/build.nix;
     in
