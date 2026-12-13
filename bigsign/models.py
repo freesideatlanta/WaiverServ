@@ -56,7 +56,6 @@ class DiscordEvent(StrictModel):
     id: int
     name: str
     start_time: str
-    end_time: str | None
     interested_count: int
     imageurl: str | None
 

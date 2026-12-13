@@ -28,7 +28,6 @@ class Eventer(StrictModel):
     ID: EventId
     attendees: int
     date: str
-    duration: datetime.timedelta | None = None
     start: str
     index: float
     title: str
@@ -54,16 +53,10 @@ class Eventer(StrictModel):
     @classmethod
     def from_discord(cls, event: DiscordEvent) -> Self:
         date, start, index = format_start(event.start_time)
-        duration = (
-            parse_datetime(event.end_time) - parse_datetime(event.start_time)
-            if event.end_time is not None
-            else None
-        )
         return cls(
             ID=event.id,
             attendees=event.interested_count,
             date=date,
-            duration=duration,
             start=start,
             index=index,
             title=event.name,

@@ -12,7 +12,6 @@ class _Override(SourceModel):
     event_id: str
     event_exception_id: str
     scheduled_start_time: str | None = None
-    scheduled_end_time: str | None = None
     is_canceled: bool
 
 
@@ -20,7 +19,6 @@ class _Event(SourceModel):
     id: str
     name: str
     scheduled_start_time: str
-    scheduled_end_time: str | None = None
     user_count: int = 0
     image: str | None = None
     guild_scheduled_event_exceptions: list[_Override] = Field(default_factory=list)
@@ -28,7 +26,6 @@ class _Event(SourceModel):
 
 def _resolve(event: _Event) -> DiscordEvent | None:
     start = event.scheduled_start_time
-    end = event.scheduled_end_time
     original = datetime.datetime.fromisoformat(start)
 
     for override in event.guild_scheduled_event_exceptions:
@@ -40,7 +37,6 @@ def _resolve(event: _Event) -> DiscordEvent | None:
             return None
 
         start = override.scheduled_start_time or start
-        end = override.scheduled_end_time or end
         break
 
     image_url = (
@@ -52,7 +48,6 @@ def _resolve(event: _Event) -> DiscordEvent | None:
         id=int(event.id),
         name=event.name,
         start_time=start,
-        end_time=end,
         interested_count=event.user_count,
         imageurl=image_url,
     )

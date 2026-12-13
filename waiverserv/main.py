@@ -111,7 +111,6 @@ def positioned(widget, top, left):
     widget.set_valign(Gtk.Align.START)
     widget.set_margin_top(top)
     widget.set_margin_start(left)
-    return widget
 
 
 class Layout:
@@ -123,7 +122,7 @@ class Layout:
         self.screen_h = screen_h
 
     def place(self, widget, top, left):
-        return positioned(
+        positioned(
             widget,
             self.off_y + int(top * self.scale),
             self.off_x + int(left * self.scale),
@@ -136,7 +135,6 @@ class Layout:
         widget.set_margin_start(lf)
         widget.set_margin_end(self.screen_w - lf - int(w * self.scale))
         widget.set_margin_bottom(self.screen_h - t - int(h * self.scale))
-        return widget
 
     def size(self, widget, w, h):
         widget.set_size_request(int(w * self.scale), int(h * self.scale))

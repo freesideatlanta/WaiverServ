@@ -531,7 +531,7 @@ function checkFreshness() {
 }
 
 // ── RENDER ────────────────────────────────────────────────────
-function buildCards(nextEvents = events) {
+function buildCards(nextEvents) {
   const track = document.getElementById('scrollTrack');
   const fragment = document.createDocumentFragment();
 
@@ -562,7 +562,7 @@ function buildCards(nextEvents = events) {
     }
 
     const card = document.createElement('div');
-    card.className = 'event-card ' + (ev.free ? 'free' : 'paid');
+    card.className = 'event-card';
 
     const day = parts.day;
     const dow = parts.weekday.slice(0,3).toUpperCase();
