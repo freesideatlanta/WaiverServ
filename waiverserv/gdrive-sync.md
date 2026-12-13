@@ -41,10 +41,10 @@ wrong ID, so do this before debugging anything else.
 ## 4. Configure the kiosk
 
 Put the downloaded key on the kiosk's SD card as `sa-key.json`, alongside an
-`rclone.conf` — see [SD card setup](../sd-card-config.md); both are copied to
-`/var/lib/waiverserv-sync/` at boot, so `service_account_file` must point
-there rather than at the card. On a running
-kiosk you can instead write them straight to `/var/lib/waiverserv-sync`:
+`rclone.conf` — see [SD card setup](../README.md#configure-the-kiosk). Both
+are copied to `/var/lib/waiverserv-sync/` at boot, so `service_account_file`
+must point there rather than at the card. On a running kiosk you can instead
+write them straight to `/var/lib/waiverserv-sync`:
 
 ```sh
 sudo tee /var/lib/waiverserv-sync/rclone.conf <<'EOF'
