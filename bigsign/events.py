@@ -38,7 +38,7 @@ def sign_events(events: Iterable[Eventer]) -> list[SignEvent]:
 
 def _discord_token() -> str | None:
     credentials = os.environ.get("CREDENTIALS_DIRECTORY")
-    if credentials:
+    if bool(credentials):
         config = dotenv_values(Path(credentials) / "bigsign.env")
         return config.get("DISCORD_BOT_TOKEN") or config.get("TOKEN")
 

@@ -41,7 +41,7 @@ def _resolve(event: _Event) -> DiscordEvent | None:
 
     image_url = (
         f"https://cdn.discordapp.com/guild-events/{event.id}/{event.image}.png?size=1024"
-        if event.image
+        if bool(event.image)
         else None
     )
     return DiscordEvent(
