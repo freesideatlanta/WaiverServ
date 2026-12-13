@@ -435,7 +435,7 @@ class WaiverApp(Gtk.Application):
         self.main_sig.relayout(layout)
         self.parent_sig.relayout(layout)
         layout.place(layout.size(self.minor_label, 480, ROW_H), 2083 - ROW_H, 1000)
-        for label, y in zip(self.date_labels, SIG_ROWS):
+        for label, y in zip(self.date_labels, SIG_ROWS, strict=True):
             layout.place(label, y - ROW_H, DATE_X)
         btn_top = layout.off_y + disp_h + 20
         for button, quarter in self.buttons:
@@ -566,7 +566,7 @@ class WaiverApp(Gtk.Application):
         }
         try:
             out_dir.mkdir(parents=True, exist_ok=True)
-            # rclone syncs SAVE_DIR live; flake.nix excludes the .tmp names from the copy.
+            # rclone syncs SAVE_DIR live but excludes .tmp files.
             write_durably(path, surface.write_to_png)
             write_durably(
                 path.with_suffix(".json"),
