@@ -32,6 +32,23 @@
           settings.formatter.ruff-check.options = ruffArgs;
         };
       waiverserv = import ./waiverserv/build.nix;
+      bigsignTypes =
+        pkgs:
+        let
+          python = pkgs.python313.withPackages (ps: [
+            ps.beautifulsoup4
+            ps.discordpy
+            ps.pydantic
+            ps.python-dotenv
+            ps.requests
+            ps.types-requests
+          ]);
+        in
+        pkgs.runCommand "bigsign-typecheck" { nativeBuildInputs = [ pkgs.ty ]; } ''
+          cd ${./bigsign}
+          ty check --python ${python}/bin/python3
+          touch "$out"
+        '';
     in
     {
       packages = forAllSystems (pkgs: {
@@ -44,6 +61,7 @@
         pkgs:
         (waiverserv pkgs).checks
         // {
+          bigsign-types = bigsignTypes pkgs;
           formatting = (treefmtEval pkgs).config.build.check self;
         }
       );
