@@ -6,19 +6,26 @@ on:
   pull_request:
 
 jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - run: nix flake check -L
+
   build:
+    needs: check
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@main
-      - run: sudo chmod a+rw /dev/kvm  # the polkit NixOS VM test needs it
-      - run: nix flake check -L
-      - run: |
-          nix build -L --print-out-paths \
-            '.#nixosConfigurations.waiverserv.config.system.build.sdImage' \
-            > out.txt
-          echo "img=$(cat out.txt)/sd-image/$(ls $(cat out.txt)/sd-image)" >> "$GITHUB_ENV"
+      - id: image
+        run: |
+          out=$(nix build -L --no-link --print-out-paths \
+            '.#nixosConfigurations.waiverserv.config.system.build.sdImage')
+          echo "path=$out/sd-image/*.img.zst" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: sd-image
-          path: ${{ env.img }}
+          path: ${{ steps.image.outputs.path }}
+          if-no-files-found: error
