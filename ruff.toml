@@ -1,6 +1,5 @@
 target-version = "py313"
 src = ["bigsign", "waiverserv"]
-extend-exclude = ["myenv"]
 force-exclude = true
 
 [lint]

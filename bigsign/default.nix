@@ -113,7 +113,7 @@ in
     unitConfig.StartLimitIntervalSec = 0;
     serviceConfig = {
       Type = "oneshot";
-      ExecStart = pkgs.writeShellScript "bigsign-tv" (builtins.readFile ./deploy/activate-tv.sh);
+      ExecStart = pkgs.writeShellScript "bigsign-tv" (builtins.readFile ./activate-tv.sh);
       RemainAfterExit = true;
       Restart = "on-failure";
       RestartSec = 5;

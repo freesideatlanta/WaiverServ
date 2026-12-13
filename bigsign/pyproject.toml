@@ -21,8 +21,5 @@ dev = [
 [tool.uv]
 package = false
 
-[tool.ty.src]
-exclude = ["myenv"]
-
 [tool.ty.rules]
 all = "error"
