@@ -33,12 +33,37 @@ let
     ];
   };
   kiosk = pkgs.writeShellScript "bigsign-kiosk" ''
-    set -e
+    set -eo pipefail
+
+    # Cage can start without an output. Check the compositor, not just HDMI hotplug.
+    has_display() {
+      ${pkgs.coreutils}/bin/timeout 5 ${pkgs.wlr-randr}/bin/wlr-randr --json |
+        ${pkgs.jq}/bin/jq -e 'any(.[]; .enabled and any(.modes[]; .current))' >/dev/null
+    }
+
     ${pkgs.curl}/bin/curl -fsS --retry 30 --retry-connrefused --retry-delay 1 --max-time 5 \
       http://localhost:8080/ >/dev/null
-    exec ${pkgs.chromium}/bin/chromium --ozone-platform=wayland \
+
+    until has_display; do sleep 2; done
+    ${pkgs.chromium}/bin/chromium --ozone-platform=wayland \
       --use-angle=gles --enable-gpu-rasterization \
-      --kiosk --noerrdialogs --no-first-run --incognito 'http://localhost:8080/?portrait'
+      --kiosk --noerrdialogs --no-first-run --incognito 'http://localhost:8080/?portrait' &
+    browser=$!
+    missing_since=-1
+
+    # Let Cage handle short HDMI dropouts. Restart the session after a sustained loss.
+    while kill -0 "$browser" 2>/dev/null; do
+      sleep 2
+      if has_display; then
+        missing_since=-1
+      elif (( missing_since < 0 )); then
+        missing_since=$SECONDS
+      elif (( SECONDS - missing_since >= 10 )); then
+        kill "$browser"
+        break
+      fi
+    done
+    wait "$browser"
   '';
 in
 {
@@ -114,12 +139,9 @@ in
     path = [ pkgs.v4l-utils ];
     unitConfig.StartLimitIntervalSec = 0;
     serviceConfig = {
-      Type = "oneshot";
-      ExecStart = pkgs.writeShellScript "bigsign-tv" (builtins.readFile ./activate-tv.sh);
-      RemainAfterExit = true;
-      Restart = "on-failure";
+      ExecStart = "${pkgs.bash}/bin/bash ${./activate-tv.sh} --monitor";
+      Restart = "always";
       RestartSec = 5;
-      TimeoutStartSec = 30;
     };
   };
 
