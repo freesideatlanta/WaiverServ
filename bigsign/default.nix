@@ -37,6 +37,7 @@ let
     ${pkgs.curl}/bin/curl -fsS --retry 30 --retry-connrefused --retry-delay 1 --max-time 5 \
       http://localhost:8080/ >/dev/null
     exec ${pkgs.chromium}/bin/chromium --ozone-platform=wayland \
+      --use-angle=gles --enable-gpu-rasterization \
       --kiosk --noerrdialogs --no-first-run --incognito 'http://localhost:8080/?portrait'
   '';
 in
@@ -87,6 +88,7 @@ in
   users.users.kiosk = {
     isNormalUser = true;
     createHome = true;
+    extraGroups = [ "render" ];
   };
   services.cage = {
     enable = true;

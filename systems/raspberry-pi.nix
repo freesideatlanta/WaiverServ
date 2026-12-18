@@ -69,6 +69,9 @@ in
     printf '\n[all]\ndtoverlay=vc4-kms-v3d\n' >> firmware/config.txt
   '';
 
+  # Linux 6.18's Pi 5 device tree exposes HDMI but not the V3D GPU.
+  boot.kernelPackages = pkgs.linuxPackages_latest;
+
   # extlinux loads its own DTB, bypassing firmware overlay parameters.
   # Reserve enough CMA for >1080p scanout without lifting the Pi 5's 1 GiB DMA limit.
   boot.kernelParams = [ "cma=128M@0-1G" ];
