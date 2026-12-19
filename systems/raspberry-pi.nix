@@ -2,6 +2,7 @@
   pkgs,
   lib,
   modulesPath,
+  options,
   ...
 }:
 let
@@ -63,6 +64,13 @@ in
 
   disabledModules = [ "profiles/base.nix" ];
   system.stateVersion = "26.11";
+
+  # Don't copy host xattrs into the image. Fakeroot can't read SELinux labels.
+  sdImage.rootFilesystemImage = options.sdImage.rootFilesystemImage.default.overrideAttrs (old: {
+    buildCommand =
+      lib.replaceString "fakeroot mkfs.ext4 " "fakeroot mkfs.ext4 -E no_copy_xattrs "
+        old.buildCommand;
+  });
 
   sdImage.populateFirmwareCommands = lib.mkAfter ''
     chmod +w firmware/config.txt
