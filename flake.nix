@@ -35,7 +35,7 @@
       bigsignTypes =
         pkgs:
         let
-          python = pkgs.python313.withPackages (ps: [
+          python = pkgs.python3.withPackages (ps: [
             ps.beautifulsoup4
             ps.discordpy
             ps.pydantic

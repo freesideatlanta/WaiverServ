@@ -203,7 +203,7 @@ in
           echo 'wifi.txt: SSID must be 1–32 bytes' >&2
         elif [ -z "$psk" ]; then
           write_wifi "$ssid_hex" 'key_mgmt=NONE'
-        elif hash=$(printf '%s' "$psk" | ${pkgs.python313}/bin/python3 ${derivePsk} "$ssid_hex"); then
+        elif hash=$(printf '%s' "$psk" | ${pkgs.python3}/bin/python3 ${derivePsk} "$ssid_hex"); then
           write_wifi "$ssid_hex" "psk=$hash"
         else
           echo 'wifi.txt: invalid Wi-Fi passphrase' >&2

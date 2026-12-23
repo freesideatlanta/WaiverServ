@@ -6,7 +6,7 @@ let
     "waiverserv-provision.service"
     "network-online.target"
   ];
-  python = pkgs.python313.withPackages (ps: [
+  python = pkgs.python3.withPackages (ps: [
     ps.beautifulsoup4
     ps.discordpy
     ps.pydantic
