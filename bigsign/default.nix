@@ -78,6 +78,9 @@ in
 
   networking.hostName = "bigsign";
 
+  # Each 4K scanout buffer needs 32 MiB within the Pi 5's first GiB.
+  boot.kernelParams = [ "cma=256M@0-1G" ];
+
   systemd.services.waiverserv-provision.script = lib.mkAfter ''
     if [ -f /boot/firmware/bigsign.env ]; then
       install -o root -g root -m 0600 /boot/firmware/bigsign.env ${tokenFile}

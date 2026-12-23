@@ -53,6 +53,10 @@ in
 
   networking.hostName = "waiverserv";
 
+  # extlinux loads its own DTB, bypassing firmware overlay parameters.
+  # Keep scanout buffers within the Pi 5's first GiB.
+  boot.kernelParams = [ "cma=128M@0-1G" ];
+
   systemd.services.waiverserv-kiosk = {
     description = "WaiverServ kiosk session";
     after = [
