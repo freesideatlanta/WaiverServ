@@ -129,10 +129,12 @@ in
     restartIfChanged = true;
     user = "kiosk";
     program = kiosk;
-    environment = {
-      WLR_LIBINPUT_NO_DEVICES = "1";
-      XCURSOR_PATH = "${cursorTheme}";
-    };
+    environment.WLR_LIBINPUT_NO_DEVICES = "1";
+    # PAM replaces the service's XCURSOR_PATH when it opens the kiosk session.
+    package = pkgs.writeShellScriptBin "cage" ''
+      export XCURSOR_PATH=${cursorTheme}
+      exec ${pkgs.cage}/bin/cage "$@"
+    '';
   };
   systemd.services.cage-tty1 = {
     restartTriggers = [ site ];
