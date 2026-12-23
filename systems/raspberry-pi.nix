@@ -142,7 +142,21 @@ in
   };
 
   hardware.enableRedistributableFirmware = lib.mkForce false;
-  hardware.firmware = [ pkgs.raspberrypiWirelessFirmware ];
+  hardware.firmware = [
+    # Linux 7.3 identifies the Pi 5 D0 as raspberrypi,5-model-b-d0. brcmfmac
+    # uses that name for Wi-Fi firmware lookup, but the D0 uses the same
+    # files as the other Pi 5 boards. Remove this override once
+    # raspberrypiWirelessFirmware ships all three -d0 files.
+    (pkgs.raspberrypiWirelessFirmware.overrideAttrs (old: {
+      postInstall = (old.postInstall or "") + ''
+        cd "$out/lib/firmware/brcm"
+        board=brcmfmac43455-sdio.raspberrypi,5-model-b
+        for ext in bin txt clm_blob; do
+          ln -s "$board.$ext" "$board-d0.$ext"
+        done
+      '';
+    }))
+  ];
   networking.wireless = {
     enable = true;
     # The imperative mode resets the credential file to 0664 on service start.
