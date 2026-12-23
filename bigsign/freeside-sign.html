@@ -458,14 +458,7 @@ const READING_PAUSE_MS = 10000;       // hold each group of rows for reading
 // ── STATE ─────────────────────────────────────────────────────
 let events = [];
 let collectedAt = null;
-let scrollY = 0;
-let scrollRAF = null;
-let lastTs = null;
-let pausing = true;
-let pauseTimer = null;
-let totalHeight = 0;
-let visibleHeight = 0;
-let scrollStops = [0];
+let scrollAnimation = null;
 
 // ── CLOCK ─────────────────────────────────────────────────────
 function updateClock() {
@@ -484,7 +477,6 @@ function showError(error) {
   console.error('Sign error:', error);
   footer.textContent = 'Events could not be refreshed: ' + (error?.message || String(error)) + '. ' +
     (events.length ? 'Showing the last available schedule.' : 'Please check back shortly.');
-  getHeights();
 }
 
 function clearError() {
@@ -526,7 +518,6 @@ function checkFreshness() {
   if (collectedAt !== null && Date.now() - collectedAt > MAX_DATA_AGE_MS) {
     document.getElementById('errorFooter').textContent =
       'Event data is over two hours old. Showing the last available schedule.';
-    getHeights();
   }
 }
 
@@ -628,12 +619,13 @@ function formatEventTime(time) {
 }
 
 // ── SCROLL LOOP ───────────────────────────────────────────────
-function getHeights() {
-  const wrapper = document.getElementById('scrollWrapper');
-  const track   = document.getElementById('scrollTrack');
-  visibleHeight = wrapper.clientHeight;
-  totalHeight   = track.scrollHeight;
-  const maxScroll = Math.max(0, totalHeight - visibleHeight);
+function resetScroll() {
+  scrollAnimation?.cancel();
+  const track = document.getElementById('scrollTrack');
+  const visibleHeight = document.getElementById('scrollWrapper').clientHeight;
+  const maxScroll = track.scrollHeight - visibleHeight;
+  if (maxScroll <= 0 || !visibleHeight) return;
+
   const stepHeight = visibleHeight * 0.5;
   // Advance about half a screen, keeping a date heading with its first event.
   const boundaries = Array.from(track.children)
@@ -642,55 +634,26 @@ function getHeights() {
       (child.className.startsWith('event-card') && children[index - 1]?.className !== 'date-sep'))
     .map(child => child.offsetTop)
     .filter(offset => offset > 0 && offset <= maxScroll);
-  scrollStops = [0];
-  while (scrollStops.at(-1) < maxScroll && visibleHeight > 0) {
+  const scrollStops = [0];
+  while (scrollStops.at(-1) < maxScroll) {
     const current = scrollStops.at(-1);
     const candidates = boundaries.filter(offset => offset > current && offset <= current + stepHeight);
     const next = candidates.at(-1) ?? Math.min(current + stepHeight, maxScroll);
     scrollStops.push(next);
   }
-  scrollY = Math.min(scrollY, maxScroll);
-  track.style.transform = `translateY(-${scrollY}px)`;
-}
 
-let scrollDir = 1; // 1 = down, -1 = up
-
-function pauseThenScroll(dir) {
-  pausing = true;
-  scrollDir = dir;
-  clearTimeout(pauseTimer);
-  pauseTimer = setTimeout(() => { pausing = false; }, READING_PAUSE_MS);
-}
-
-function resetScroll() {
-  scrollY = 0;
-  document.getElementById('scrollTrack').style.transform = 'translateY(0px)';
-  pauseThenScroll(1);
-}
-
-function scrollStep(ts) {
-  if (!lastTs) lastTs = ts;
-  const dt = (ts - lastTs) / 1000;
-  lastTs = ts;
-
-  if (!pausing && totalHeight > visibleHeight) {
-    const speed = scrollDir === 1 ? SCROLL_PPS : SCROLL_PPS_UP;
-    const maxScroll = Math.max(0, totalHeight - visibleHeight);
-    const target = scrollDir === 1
-      ? (scrollStops.find(stop => stop > scrollY) ?? maxScroll)
-      : 0;
-    scrollY += speed * dt * scrollDir;
-    if (scrollDir === 1 && scrollY >= target) {
-      scrollY = target;
-      pauseThenScroll(target === maxScroll ? -1 : 1);
-    } else if (scrollDir === -1 && scrollY <= 0) {
-      scrollY = 0;
-      pauseThenScroll(1);
-    }
-    document.getElementById('scrollTrack').style.transform = `translateY(-${scrollY}px)`;
-  }
-
-  scrollRAF = requestAnimationFrame(scrollStep);
+  // Give the compositor the entire loop, including each reading pause.
+  const duration = scrollStops.length * READING_PAUSE_MS +
+    1000 * maxScroll / SCROLL_PPS + 1000 * maxScroll / SCROLL_PPS_UP;
+  const frames = [];
+  scrollStops.forEach((stop, index) => {
+    const arrival = index * READING_PAUSE_MS + 1000 * stop / SCROLL_PPS;
+    const transform = `translateY(-${stop}px)`;
+    frames.push({ transform, offset: arrival / duration },
+                { transform, offset: (arrival + READING_PAUSE_MS) / duration });
+  });
+  frames.push({ transform: 'translateY(0px)', offset: 1 });
+  scrollAnimation = track.animate(frames, { duration, iterations: Infinity });
 }
 
 // ── INIT & REFRESH ────────────────────────────────────────────
@@ -701,11 +664,7 @@ async function init() {
     collectedAt = snapshot.collectedAt;
     clearError();
     checkFreshness();
-    getHeights();
     resetScroll();
-    cancelAnimationFrame(scrollRAF);
-    lastTs = null;
-    scrollRAF = requestAnimationFrame(scrollStep);
     setTimeout(init, REFRESH_MS);
   } catch (err) {
     console.error('Failed to update sign:', err);
@@ -719,8 +678,10 @@ async function init() {
 
 setInterval(checkFreshness, 60 * 1000);
 
-window.addEventListener('resize', getHeights);
-document.fonts?.ready.then(getHeights);
+const layout = new ResizeObserver(resetScroll);
+layout.observe(document.getElementById('scrollWrapper'));
+layout.observe(document.getElementById('scrollTrack'));
+document.fonts?.ready.then(resetScroll);
 
 init();
 </script>

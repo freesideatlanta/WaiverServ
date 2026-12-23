@@ -32,6 +32,13 @@ let
       ./freeside-sign.html
     ];
   };
+  # Cage draws its own pointer before Chromium receives any pointer events.
+  cursorTheme = pkgs.runCommand "bigsign-cursor" { } ''
+    mkdir -p "$out/default/cursors"
+    ${pkgs.imagemagick}/bin/magick -size 1x1 xc:none PNG32:blank.png
+    echo '24 0 0 blank.png' | ${pkgs.xcursorgen}/bin/xcursorgen - "$out/default/cursors/left_ptr"
+    ln -s left_ptr "$out/default/cursors/default"
+  '';
   kiosk = pkgs.writeShellScript "bigsign-kiosk" ''
     set -eo pipefail
 
@@ -119,7 +126,10 @@ in
     enable = true;
     user = "kiosk";
     program = kiosk;
-    environment.WLR_LIBINPUT_NO_DEVICES = "1";
+    environment = {
+      WLR_LIBINPUT_NO_DEVICES = "1";
+      XCURSOR_PATH = "${cursorTheme}";
+    };
   };
   systemd.services.cage-tty1 = {
     wants = [
