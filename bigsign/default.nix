@@ -52,7 +52,10 @@ let
       http://localhost:8080/ >/dev/null
 
     until has_display; do sleep 2; done
+
+    # Allocate through VC4 so the display can scan out Chromium's buffers directly.
     ${pkgs.chromium}/bin/chromium --ozone-platform=wayland \
+      --render-node-override=/dev/dri/by-path/platform-gpu-card \
       --use-angle=gles --enable-gpu-rasterization \
       --kiosk --noerrdialogs --no-first-run --incognito 'http://localhost:8080/?portrait' &
     browser=$!
