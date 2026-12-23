@@ -122,8 +122,11 @@ in
     createHome = true;
     extraGroups = [ "render" ];
   };
+  # A switch otherwise starts autovt@tty1, which stops Cage even when unchanged.
+  systemd.targets.getty.wants = lib.mkForce [ ];
   services.cage = {
     enable = true;
+    restartIfChanged = true;
     user = "kiosk";
     program = kiosk;
     environment = {
@@ -132,6 +135,7 @@ in
     };
   };
   systemd.services.cage-tty1 = {
+    restartTriggers = [ site ];
     wants = [
       "bigsign-server.service"
       "bigsign-tv.service"

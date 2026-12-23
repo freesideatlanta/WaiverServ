@@ -587,9 +587,13 @@ function buildCards(nextEvents) {
       const image = document.createElement('img');
       image.className = 'event-image';
       image.alt = '';
+      image.addEventListener('load', () => { image.hidden = false; });
       image.addEventListener('error', () => {
         image.hidden = true;
-        console.warn('Failed to load event image for ' + ev.title);
+        // The local schedule can load before Wi-Fi connects.
+        setTimeout(() => {
+          if (image.isConnected) image.src = ev.image_url;
+        }, RETRY_MS);
       });
       image.src = ev.image_url;
       card.querySelector('.event-visual').appendChild(image);
